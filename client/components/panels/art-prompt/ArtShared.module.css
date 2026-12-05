@@ -1,0 +1,91 @@
+/* ArtShared — shared art-prompt atoms (framework) */
+
+/* ── Divider ──────────────────────────────────────────── */
+.divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+/* ── Prompt divider ───────────────────────────────────── */
+.promptDivider {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(var(--theme-text-rgb), 0.03);
+  flex-shrink: 0;
+}
+
+.promptDividerLabel {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--theme-text-secondary);
+  opacity: 0.6;
+}
+
+/* ── Section label (shared header/title pattern) ──────── */
+.sectionLabel {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--theme-text-secondary);
+  opacity: 0.6;
+  margin-bottom: 6px;
+}
+
+/* ── Toolbar icon button ──────────────────────────────── */
+.toolbarBtn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.toolbarBtnActive {
+  composes: toolbarBtn;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--bs-primary);
+}
+
+.toolbarBtnInactive {
+  composes: toolbarBtn;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.toolbarBtnInactive:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.toolbarBtnDisabled {
+  composes: toolbarBtn;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.45);
+  opacity: 0.35;
+  cursor: default;
+}
+
+.toolbarBtnBadge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bs-primary);
+  font-size: 0;
+}
