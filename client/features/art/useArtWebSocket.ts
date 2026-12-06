@@ -1,12 +1,20 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 
-import { wsHost, wsTokenSuffix } from "@/api/client-base";
+import { getRequestHeaders } from "virtual:extensions";
+import { wsHost } from "@/api/client-base";
 
 function wsUrl(): string {
   const proto = location.protocol === "https:" ? "wss" : "ws";
-  // Token in the query string so the server binds the tenant (art generation
-  // persists per-tenant); without it writes fall back to tenant_anonymous.
-  return `${proto}://${wsHost()}/api/v1/art/ws${wsTokenSuffix()}`;
+  return `${proto}://${wsHost()}/api/v1/art/ws`;
+}
+
+function currentWsToken(): string | null {
+  try {
+    const auth = getRequestHeaders()["Authorization"];
+    return auth?.startsWith("Bearer ") ? auth.slice(7) : null;
+  } catch {
+    return null;
+  }
 }
 
 export interface ArtWebSocketState {
@@ -49,6 +57,7 @@ export function useArtWebSocket() {
     null,
   );
   const mountedRef = useRef(true);
+  const jobIdRef = useRef<string | null>(null);
   const pendingResolve = useRef<((image: string) => void) | null>(null);
   const pendingReject = useRef<((err: Error) => void) | null>(null);
   const sendQueueRef = useRef<Record<string, unknown>[]>([]);
@@ -73,11 +82,23 @@ export function useArtWebSocket() {
 
   const connect = useCallback(() => {
     if (!mountedRef.current) return;
+    if (
+      wsRef.current &&
+      (wsRef.current.readyState === WebSocket.OPEN ||
+        wsRef.current.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
     if (wsRef.current) {
+      wsRef.current.onopen = null;
       wsRef.current.onclose = null;
       wsRef.current.onerror = null;
       wsRef.current.onmessage = null;
-      wsRef.current.close();
+      try {
+        wsRef.current.close();
+      } catch {
+        /* ignore */
+      }
       wsRef.current = null;
     }
 
@@ -86,6 +107,10 @@ export function useArtWebSocket() {
       wsRef.current = socket;
 
       socket.onopen = () => {
+        const token = currentWsToken();
+        if (token) {
+          socket.send(JSON.stringify({ type: "auth", token }));
+        }
         flushQueue();
       };
 
@@ -95,6 +120,8 @@ export function useArtWebSocket() {
           const type = data.type;
 
           if (type === "ack") {
+            const jid = data.job_id ?? jobIdRef.current;
+            jobIdRef.current = jid;
             setState((prev) => ({
               ...prev,
               generating: true,
@@ -107,6 +134,7 @@ export function useArtWebSocket() {
               progress: data.progress ?? prev.progress,
             }));
           } else if (type === "complete") {
+            jobIdRef.current = null;
             setState((prev) => ({
               ...prev,
               generating: false,
@@ -114,11 +142,13 @@ export function useArtWebSocket() {
               jobId: null,
             }));
             if (data.image && pendingResolve.current) {
-              pendingResolve.current(data.image);
+              const resolve = pendingResolve.current;
               pendingResolve.current = null;
               pendingReject.current = null;
+              resolve(data.image);
             }
           } else if (type === "cancelled") {
+            jobIdRef.current = null;
             setState((prev) => ({
               ...prev,
               generating: false,
@@ -126,11 +156,13 @@ export function useArtWebSocket() {
               jobId: null,
             }));
             if (pendingReject.current) {
-              pendingReject.current(new Error("Cancelled"));
+              const reject = pendingReject.current;
               pendingResolve.current = null;
               pendingReject.current = null;
+              reject(new Error("Cancelled"));
             }
           } else if (type === "error") {
+            jobIdRef.current = null;
             setState((prev) => ({
               ...prev,
               generating: false,
@@ -138,9 +170,10 @@ export function useArtWebSocket() {
               jobId: null,
             }));
             if (pendingReject.current) {
-              pendingReject.current(new Error(data.error || "Unknown"));
+              const reject = pendingReject.current;
               pendingResolve.current = null;
               pendingReject.current = null;
+              reject(new Error(data.error || "Unknown"));
             }
           }
         } catch {
@@ -149,7 +182,21 @@ export function useArtWebSocket() {
       };
 
       socket.onclose = (event) => {
-        wsRef.current = null;
+        if (wsRef.current === socket) {
+          wsRef.current = null;
+        }
+        jobIdRef.current = null;
+        setState({
+          generating: false,
+          progress: 0,
+          jobId: null,
+        });
+        if (pendingReject.current) {
+          const reject = pendingReject.current;
+          pendingResolve.current = null;
+          pendingReject.current = null;
+          reject(new Error("WebSocket disconnected"));
+        }
         if (mountedRef.current && !event.wasClean) {
           reconnectTimerRef.current = setTimeout(connect, 5000);
         }
@@ -163,13 +210,16 @@ export function useArtWebSocket() {
         reconnectTimerRef.current = setTimeout(connect, 5000);
       }
     }
-  }, []);
+  }, [flushQueue]);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      pendingResolve.current = null;
+      pendingReject.current = null;
       if (wsRef.current) {
+        wsRef.current.onopen = null;
         wsRef.current.onclose = null;
         wsRef.current.onerror = null;
         wsRef.current.onmessage = null;
@@ -185,9 +235,22 @@ export function useArtWebSocket() {
 
   const generate = useCallback(
     (params: ArtGenerateParams): Promise<string> => {
+      if (pendingReject.current) {
+        const prevReject = pendingReject.current;
+        pendingResolve.current = null;
+        pendingReject.current = null;
+        prevReject(new Error("Superseded by a new generation request"));
+      }
       // Lazily connect if not already connected
       connect();
       return new Promise((resolve, reject) => {
+        const ready =
+          wsRef.current?.readyState === WebSocket.OPEN ||
+          wsRef.current?.readyState === WebSocket.CONNECTING;
+        if (!ready) {
+          reject(new Error("WebSocket connection failed"));
+          return;
+        }
         pendingResolve.current = resolve;
         pendingReject.current = reject;
         sendMessage({
@@ -222,11 +285,18 @@ export function useArtWebSocket() {
   );
 
   const cancel = useCallback(() => {
-    const jid = state.jobId;
+    const jid = jobIdRef.current ?? state.jobId;
     if (jid) {
-      // Lazily connect if not already connected
+      // Reuse active socket via connect()'s open/connecting guard
       connect();
       sendMessage({ type: "cancel", job_id: jid });
+    }
+    jobIdRef.current = null;
+    if (pendingReject.current) {
+      const reject = pendingReject.current;
+      pendingResolve.current = null;
+      pendingReject.current = null;
+      reject(new Error("Cancelled"));
     }
     setState((prev) => ({
       ...prev,
@@ -238,7 +308,7 @@ export function useArtWebSocket() {
 
   const unload = useCallback(
     (modelId: string) => {
-      // Lazily connect if not already connected
+      // Reuse active socket via connect()'s open/connecting guard
       connect();
       sendMessage({ type: "unload", model_id: modelId });
     },

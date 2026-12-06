@@ -29,6 +29,7 @@ function loadDataUrlImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 import { useArtWebSocket } from "../../../features/art/useArtWebSocket";
+import { ensureDataUrl } from "../../../utils/imageDataUrl";
 import type { ArtPopup, ArtPanel } from "./ArtShared";
 
 export const ART_PANEL_DEFAULT = 300;
@@ -535,7 +536,7 @@ export function useArtPromptState(opts?: {
           // For inpaint, composite the result so only the masked region
           // replaces the original — unmasked pixels are preserved exactly,
           // regardless of how the backend pipeline behaved.
-          let placed = `data:image/png;base64,${imageBase64}`;
+          let placed = ensureDataUrl(imageBase64);
           if (genType === "inpaint" && originalCrop) {
             const gen = await loadDataUrlImage(placed);
             if (gen) {

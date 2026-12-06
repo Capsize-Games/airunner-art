@@ -9,6 +9,8 @@ import Layout from "./components/layout/Layout";
 import ChatView from "@/components/chat/ChatView";
 import ArtView from "./components/art/ArtView";
 import SettingsModal from "@/components/settings/SettingsModal";
+import { useDeployment } from "@/context/DeploymentContext";
+import { CloudDeploymentProvider } from "./features/cloud/CloudDeploymentContext";
 import { useLayoutPrefs, type PanelId } from "./hooks/useLayoutPrefs";
 import { useMemo } from "react";
 import {
@@ -33,6 +35,7 @@ export default function App() {
     conversationId,
     setConversationId,
   } = useLayoutPrefs();
+  const { isCloud } = useDeployment();
   const [showSettings, setShowSettings] = useState(false);
 
 
@@ -72,6 +75,7 @@ export default function App() {
 
   return (
     <Providers>
+      <CloudDeploymentProvider>
       <Routes>
         <Route
           path="/"
@@ -135,6 +139,11 @@ export default function App() {
         <SettingsModal onClose={() => setShowSettings(false)} />
       )}
 
+      {isCloud && extensionRouteElements.length === 0 && (
+        <div data-cloud-deployment="true" hidden />
+      )}
+
+      </CloudDeploymentProvider>
     </Providers>
   );
 }

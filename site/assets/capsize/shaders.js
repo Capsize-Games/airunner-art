@@ -20,9 +20,17 @@ function updateHeader() {
 document.addEventListener('scroll', updateHeader, { passive: true });
 updateHeader();
 
+function updateMotionControlVisibility() {
+  if (!button) return;
+  const hasSurfaces = surfaces.size > 0;
+  button.hidden = !hasSurfaces;
+  button.setAttribute('aria-hidden', String(!hasSurfaces));
+}
+
 function fail(canvas, error) {
   canvas.dataset.renderer = 'unavailable';
   console.warn('Capsize visual renderer:', error.message);
+  updateMotionControlVisibility();
 }
 
 function initialize(canvas) {
@@ -105,9 +113,14 @@ document.querySelectorAll('[data-scene]').forEach(canvas => {
     event.preventDefault();
     surfaces.delete(canvas);
     canvas.dataset.renderer = 'unavailable';
+    updateMotionControlVisibility();
   });
-  canvas.addEventListener('webglcontextrestored', () => initialize(canvas));
+  canvas.addEventListener('webglcontextrestored', () => {
+    initialize(canvas);
+    updateMotionControlVisibility();
+  });
 });
+updateMotionControlVisibility();
 document.querySelector('.universe')?.addEventListener('pointermove', event => {
   if (paused || event.pointerType === 'touch') return;
   const r = event.currentTarget.getBoundingClientRect();

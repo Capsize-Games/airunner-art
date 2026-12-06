@@ -1,19 +1,54 @@
+import * as fs from "fs";
+import * as path from "path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import * as path from "path";
-// Reused directly from the @airunner/client dependency — these are
-// Node-side build plugins, not part of the bundled app, so a plain
-// relative import into the dependency's source is the normal way to
-// consume them (see issue #258).
-import { extensionLoaderPlugin } from "../../../client/vite-plugin-extensions";
-import { metaPlugin } from "../../../client/vite-plugin-meta";
-import { crossPackageResolvePlugin } from "../../../client/vite-plugin-cross-package-resolve";
+import { extensionLoaderPlugin } from "./vite-plugins/extensions";
+import { metaPlugin } from "./vite-plugins/meta";
+import { crossPackageResolvePlugin } from "./vite-plugins/cross-package-resolve";
 
-process.env.AIRUNNER_PROJECT = "airunner-art";
+process.env.AIRUNNER_PROJECT = process.env.AIRUNNER_PROJECT || "airunner-art";
+
+function resolvePackageDir(
+  explicitEnvVar: string,
+  pkgName: string,
+  monorepoSubdir: string,
+): string {
+  const explicit = process.env[explicitEnvVar];
+  if (explicit) {
+    return path.resolve(explicit);
+  }
+  const installed = path.resolve(__dirname, "node_modules", pkgName);
+  if (fs.existsSync(installed)) {
+    return installed;
+  }
+  const monorepoRoot = process.env.AIRUNNER_MONOREPO_ROOT;
+  if (monorepoRoot) {
+    const candidate = path.resolve(monorepoRoot, monorepoSubdir);
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return installed;
+}
+
+const clientPkgDir = resolvePackageDir(
+  "AIRUNNER_CLIENT_ROOT",
+  "@airunner/client",
+  "client",
+);
+const artPanelPkgDir = resolvePackageDir(
+  "AIRUNNER_ART_PANEL_ROOT",
+  "@airunner/art-panel",
+  "packages/art-panel",
+);
+
+const envDir = process.env.AIRUNNER_MONOREPO_ROOT
+  ? path.resolve(process.env.AIRUNNER_MONOREPO_ROOT)
+  : path.resolve(__dirname, "..");
 
 // https://vite.dev/config/
 export default defineConfig({
-  envDir: path.resolve(__dirname, "../../.."),
+  envDir,
   define: {
     "import.meta.env.VITE_DEPLOYMENT": JSON.stringify(
       process.env.VITE_DEPLOYMENT ?? "edge",
@@ -21,10 +56,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      // Resolved through the real npm dependency link (file:), not a
-      // raw relative escape — proves the product-to-engine package
-      // boundary is real (issue #258).
-      "@": path.resolve(__dirname, "node_modules/@airunner/client/src"),
+      "@": path.resolve(clientPkgDir, "src"),
+      "@airunner/client": clientPkgDir,
+      "@airunner/art-panel": artPanelPkgDir,
     },
   },
   esbuild: {
@@ -32,7 +66,7 @@ export default defineConfig({
     jsxImportSource: "react",
   },
   plugins: [
-    crossPackageResolvePlugin(),
+    crossPackageResolvePlugin(__dirname),
     react(),
     extensionLoaderPlugin(),
     metaPlugin(),

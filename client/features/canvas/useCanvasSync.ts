@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from "react";
-import { wsHost, wsTokenSuffix } from "@/api/client-base";
+import { getRequestHeaders } from "virtual:extensions";
+import { wsHost } from "@/api/client-base";
 import type { LiveStrokeMessage, StrokeEndMessage } from "./canvasSyncTypes";
 
 const WS_RECONNECT_DELAY = 1000;
@@ -7,9 +8,16 @@ const WS_MAX_RECONNECT_DELAY = 10_000;
 
 function wsUrl(path: string): string {
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
-  // Include the auth token so the server binds the tenant; without it the
-  // canvas document is read/written in tenant_anonymous.
-  return `${proto}://${wsHost()}${path}${wsTokenSuffix()}`;
+  return `${proto}://${wsHost()}${path}`;
+}
+
+function currentWsToken(): string | null {
+  try {
+    const auth = getRequestHeaders()["Authorization"];
+    return auth?.startsWith("Bearer ") ? auth.slice(7) : null;
+  } catch {
+    return null;
+  }
 }
 
 export interface UseCanvasSyncOptions {
@@ -113,6 +121,10 @@ export function useCanvasSync({
         if (stopped) {
           ws.close();
           return;
+        }
+        const token = currentWsToken();
+        if (token) {
+          ws.send(JSON.stringify({ type: "auth", token }));
         }
         setConnected(true);
         flushQueue();

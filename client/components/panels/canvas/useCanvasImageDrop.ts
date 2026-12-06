@@ -1,9 +1,121 @@
 import { useState, useCallback, useEffect } from "react";
 import Konva from "konva";
+import { getRequestHeaders } from "virtual:extensions";
+import { BASE_URL } from "@/types/api";
 import type { PendingDrop } from "./CanvasPanelTypes";
 import { IMAGE_MAGIC } from "./CanvasPanelTypes";
 import { fitDimensions } from "../../../features/canvas/ImageDropModal";
 import type { DropResizeMode } from "../../../features/canvas/ImageDropModal";
+
+export const SAFE_RASTER_IMAGE_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/gif",
+  "image/webp",
+  "image/bmp",
+  "image/avif",
+]);
+
+interface AllowedFetchTarget {
+  url: string;
+  attachAuth: boolean;
+}
+
+/**
+ * Validate a dragged/placed `text/image-url` against same-origin, same-origin
+ * `blob:`, and configured `BASE_URL` allowlists.
+ */
+export function resolveAllowedImageFetch(
+  rawUrl: string,
+): AllowedFetchTarget | null {
+  if (typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith("//")) return null;
+
+  const pageOrigin =
+    typeof window !== "undefined" ? window.location.origin : "";
+
+  if (trimmed.toLowerCase().startsWith("blob:")) {
+    try {
+      const parsed = new URL(trimmed);
+      if (
+        pageOrigin &&
+        pageOrigin !== "null" &&
+        parsed.origin !== "null" &&
+        parsed.origin !== pageOrigin
+      ) {
+        return null;
+      }
+      return { url: trimmed, attachAuth: false };
+    } catch {
+      return null;
+    }
+  }
+
+  try {
+    const fallbackOrigin =
+      pageOrigin && pageOrigin !== "null" ? pageOrigin : "http://localhost";
+    const parsed = new URL(trimmed, fallbackOrigin);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    const isSameOrigin =
+      Boolean(pageOrigin && pageOrigin !== "null") &&
+      parsed.origin === pageOrigin;
+
+    let isBaseUrlOrigin = false;
+    if (BASE_URL) {
+      try {
+        const baseOrigin = new URL(BASE_URL, fallbackOrigin).origin;
+        isBaseUrlOrigin = parsed.origin === baseOrigin;
+      } catch {
+        isBaseUrlOrigin = false;
+      }
+    }
+
+    if (!isSameOrigin && !isBaseUrlOrigin) {
+      return null;
+    }
+    const requestUrl = trimmed.startsWith("/") ? trimmed : parsed.toString();
+    return { url: requestUrl, attachAuth: true };
+  } catch {
+    return null;
+  }
+}
+
+export function isAllowedImageUrl(rawUrl: string): boolean {
+  return resolveAllowedImageFetch(rawUrl) !== null;
+}
+
+async function fetchAllowedImageDataUrl(
+  rawUrl: string,
+): Promise<string | null> {
+  const target = resolveAllowedImageFetch(rawUrl);
+  if (!target) return null;
+
+  const init: RequestInit | undefined = target.attachAuth
+    ? { headers: getRequestHeaders() }
+    : undefined;
+  const res = await fetch(target.url, init);
+  if (!res.ok) return null;
+
+  const blob = await res.blob();
+  const mime = (blob.type || "").toLowerCase();
+  if (
+    mime === "image/svg+xml" ||
+    (mime.startsWith("image/") && !SAFE_RASTER_IMAGE_TYPES.has(mime))
+  ) {
+    return null;
+  }
+
+  return await new Promise<string | null>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => resolve((ev.target?.result as string) || null);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(blob);
+  });
+}
 
 export function useCanvasImageDrop(
   stageRef: React.RefObject<Konva.Stage>,
@@ -63,14 +175,21 @@ export function useCanvasImageDrop(
     e.dataTransfer.dropEffect = "copy";
   }, []);
 
-  /** Check whether a file is an image using MIME type (fast) or magic bytes. */
+  /**
+   * Check whether a dropped file is a safe raster image (explicitly rejecting
+   * active vector formats such as `image/svg+xml`), falling back to magic-byte
+   * inspection only when the browser does not supply a MIME type.
+   */
   const isImageFile = useCallback(
     async (file: File): Promise<boolean> => {
-      if (file.type.startsWith("image/")) return true;
+      const mime = (file.type || "").toLowerCase();
+      if (mime === "image/svg+xml") return false;
+      if (mime && SAFE_RASTER_IMAGE_TYPES.has(mime)) return true;
+      if (mime.startsWith("image/")) return false;
       try {
         const buf = await file.slice(0, 8).arrayBuffer();
         const header = new Uint8Array(buf);
-        return IMAGE_MAGIC.some(([sig, len]) =>
+        return IMAGE_MAGIC.some(([sig]) =>
           sig.every((byte, i) => header[i] === byte),
         );
       } catch {
@@ -86,26 +205,22 @@ export function useCanvasImageDrop(
       // Always center dropped images in the viewport
       const { x, y } = viewportCenter();
 
+      const placeFromImageUrl = (rawUrl: string) => {
+        if (!rawUrl) return;
+        fetchAllowedImageDataUrl(rawUrl)
+          .then((dataUrl) => {
+            if (dataUrl) queueDrop(dataUrl, x, y);
+          })
+          .catch(() => {
+            /* silently ignore invalid/blocked/failed URLs */
+          });
+      };
+
       const file = e.dataTransfer.files[0];
       if (file) {
         isImageFile(file).then((isImage) => {
           if (!isImage) {
-            const imageUrl = e.dataTransfer.getData("text/image-url");
-            if (imageUrl) {
-              fetch(imageUrl)
-                .then((r) => r.blob())
-                .then((blob) => {
-                  const r2 = new FileReader();
-                  r2.onload = (ev) => {
-                    const dataUrl = ev.target?.result as string;
-                    if (dataUrl) queueDrop(dataUrl, x, y);
-                  };
-                  r2.readAsDataURL(blob);
-                })
-                .catch(() => {
-                  /* silently ignore */
-                });
-            }
+            placeFromImageUrl(e.dataTransfer.getData("text/image-url"));
             return;
           }
           const reader = new FileReader();
@@ -118,22 +233,7 @@ export function useCanvasImageDrop(
         return;
       }
 
-      const imageUrl = e.dataTransfer.getData("text/image-url");
-      if (imageUrl) {
-        fetch(imageUrl)
-          .then((r) => r.blob())
-          .then((blob) => {
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              const dataUrl = ev.target?.result as string;
-              if (dataUrl) queueDrop(dataUrl, x, y);
-            };
-            reader.readAsDataURL(blob);
-          })
-          .catch(() => {
-            /* silently ignore */
-          });
-      }
+      placeFromImageUrl(e.dataTransfer.getData("text/image-url"));
     },
     [viewportCenter, queueDrop, isImageFile],
   );
@@ -189,20 +289,14 @@ export function useCanvasImageDrop(
           e as CustomEvent<{ imageUrl: string }>
         ).detail;
         if (!imageUrl) return;
-        fetch(imageUrl)
-          .then((r) => r.blob())
-          .then((blob) => {
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              const dataUrl = ev.target?.result as string;
-              if (dataUrl) {
-                const center = getCenter
-                  ? getCenter()
-                  : { x: 0, y: 0 };
-                queueDropFn(dataUrl, center.x, center.y);
-              }
-            };
-            reader.readAsDataURL(blob);
+        fetchAllowedImageDataUrl(imageUrl)
+          .then((dataUrl) => {
+            if (dataUrl) {
+              const center = getCenter
+                ? getCenter()
+                : { x: 0, y: 0 };
+              queueDropFn(dataUrl, center.x, center.y);
+            }
           })
           .catch(() => {
             /* silently ignore */
