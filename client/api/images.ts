@@ -15,9 +15,8 @@ export interface ImageInfo {
   metadata: Record<string, unknown> | null;
 }
 
-export interface ImageInfoResponse extends ImageInfo {
-  // Same fields as ImageInfo, returned by the info endpoint.
-}
+// Same fields as ImageInfo, returned by the info endpoint.
+export type ImageInfoResponse = ImageInfo;
 
 export interface ListImageDatesResponse {
   dates: ImageDateInfo[];

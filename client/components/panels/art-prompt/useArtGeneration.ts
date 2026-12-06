@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useCallback } from "react";
 import { useArtWebSocket } from "../../../features/art/useArtWebSocket";
 
 export function useArtGeneration() {

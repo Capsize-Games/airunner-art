@@ -16,8 +16,6 @@ interface CivitaiModelDetailModalProps {
   onVersionChange?: (versionId: number) => void;
 }
 
-const MODAL_W = 740;
-const MODAL_H = 520;
 const _VIDEO_EXTS = [".mp4", ".webm", ".mov", ".avi"];
 
 function _isVideoUrl(url: string): boolean {
@@ -38,6 +36,28 @@ function stripHtml(html: string): string {
     return (doc.body.textContent ?? "").trim();
   }
   return html.replace(/<[^>]*>/g, "").trim();
+}
+
+/**
+ * Sanitize untrusted remote filename metadata to a safe single basename
+ * free of path separators, `..` traversal segments, and control chars.
+ */
+export function sanitizeDownloadFilename(
+  rawName: string | undefined | null,
+): string {
+  const cleanedRaw = [...(rawName ?? "")]
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code >= 0x20 && code !== 0x7f;
+    })
+    .join("");
+  const segments = cleanedRaw
+    .split(/[/\\]+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0 && s !== "." && s !== "..");
+  const base = segments.length > 0 ? segments[segments.length - 1] : "";
+  const sanitized = base.replace(/\.\.+/g, "_").replace(/^\.+/, "");
+  return sanitized || "download";
 }
 
 export default function CivitaiModelDetailModal({
@@ -128,10 +148,11 @@ export default function CivitaiModelDetailModal({
 
   const handleDownload = async (key?: string) => {
     if (!selectedFile?.downloadUrl) return;
+    const safeFileName = sanitizeDownloadFilename(selectedFile.name);
     try {
       const result = await startCivitaiFileDownload({
         url: selectedFile.downloadUrl,
-        output_path: `/tmp/airunner/downloads/${selectedFile.name}`,
+        output_path: `/tmp/airunner/downloads/${safeFileName}`,
         api_key: key ?? "",
         base_model: currentBaseModel,
         model_type: currentModelType,
@@ -139,7 +160,7 @@ export default function CivitaiModelDetailModal({
       if (result.job_id) {
         addDownload({
           jobId: result.job_id,
-          label: selectedFile.name,
+          label: safeFileName,
           modelName: model?.name,
           baseModel: currentBaseModel,
           modelType: currentModelType,
@@ -312,7 +333,13 @@ export default function CivitaiModelDetailModal({
               }}
             />
             <button
-              onClick={() => window.open(`https://civitai.com/models/${model.id}`, "_blank")}
+              onClick={() =>
+                window.open(
+                  `https://civitai.com/models/${encodeURIComponent(String(model.id))}`,
+                  "_blank",
+                  "noopener,noreferrer",
+                )
+              }
               className={styles.viewOnCivitBtn}
             >
               ↗ CivitAI

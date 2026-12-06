@@ -6,11 +6,19 @@ import LucideIcon from "@/components/shared/LucideIcon";
 import { useAuthenticatedBlobUrl } from "@/hooks/useAuthenticatedBlobUrl";
 import { BASE_URL } from "@/types/api";
 import ImageContextMenu, {
+  exportFilenameForBlob,
   fetchImageBlob,
   saveBlobToDisk,
   type ContextMenuAction,
 } from "./ImageContextMenu";
 import styles from "./ServerImageRow.module.css";
+
+function safeApiImageUrl(imageUrl: string): string | null {
+  if (!imageUrl || !imageUrl.startsWith("/") || imageUrl.startsWith("//")) {
+    return null;
+  }
+  return `${BASE_URL}${imageUrl}`;
+}
 
 export default function ServerImageRow({
   img,
@@ -80,11 +88,12 @@ export default function ServerImageRow({
   };
 
   const handleMoveToCanvas = () => {
+    const targetUrl = imageBlobUrl ?? safeApiImageUrl(img.image_url);
+    if (!targetUrl) return;
     window.dispatchEvent(
       new CustomEvent("canvas-place-image", {
         detail: {
-          imageUrl:
-            imageBlobUrl ?? `${BASE_URL}${img.image_url}`,
+          imageUrl: targetUrl,
         },
       }),
     );
@@ -101,7 +110,7 @@ export default function ServerImageRow({
   const handleExport = async () => {
     try {
       const blob = await fetchImageBlob(img.image_url);
-      await saveBlobToDisk(blob, `${img.id}.png`);
+      await saveBlobToDisk(blob, exportFilenameForBlob(img.id, blob));
     } catch {
       // export failed silently
     }
@@ -149,10 +158,12 @@ export default function ServerImageRow({
           onClick={() => onPreview(idx)}
           draggable
           onDragStart={(e) => {
-            e.dataTransfer.setData(
-              "text/image-url",
-              imageBlobUrl ?? `${BASE_URL}${img.image_url}`,
-            );
+            const targetUrl = imageBlobUrl ?? safeApiImageUrl(img.image_url);
+            if (!targetUrl) {
+              e.preventDefault();
+              return;
+            }
+            e.dataTransfer.setData("text/image-url", targetUrl);
             e.dataTransfer.effectAllowed = "copy";
           }}
         >

@@ -29,7 +29,7 @@ export default function EmbeddingsPanel({
 }) {
   const { embeddings, loading, sync, patchEmbedding } = useEmbeddings();
   const [inputTexts, setInputTexts] = useState<Record<number, string>>({});
-  const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
+  const [, setCopiedIndex] = useState<string | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const version = getVersion();

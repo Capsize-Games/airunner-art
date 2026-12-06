@@ -24,6 +24,11 @@ export function LeftIconBar({
   const canvasActive = showCanvas && rightPanel !== "civitai_browser";
   const civitaiActive = rightPanel === "civitai_browser";
 
+  const hasBottomSlot =
+    bottomSlot !== null &&
+    bottomSlot !== undefined &&
+    (!Array.isArray(bottomSlot) || bottomSlot.length > 0);
+
   return (
     <div className="icon-bar left">
       <button
@@ -55,7 +60,19 @@ export function LeftIconBar({
 
       <div className="flex-spacer" />
 
-      {bottomSlot}
+      {hasBottomSlot ? (
+        bottomSlot
+      ) : (
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          title="Settings"
+          aria-label="Settings"
+        >
+          <LucideIcon name="settings" size={18} />
+          <span className="icon-bar-label">Settings</span>
+        </button>
+      )}
     </div>
   );
 }

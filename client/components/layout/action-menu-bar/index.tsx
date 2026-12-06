@@ -320,7 +320,7 @@ export default function ActionMenuBar() {
             }
             onClick={() => toggleMenu(group.label)}
             onMouseEnter={(
-              e: MouseEvent<HTMLButtonElement>,
+              _e: MouseEvent<HTMLButtonElement>,
             ) => {
               if (openMenu !== null) {
                 setOpenMenu(group.label);

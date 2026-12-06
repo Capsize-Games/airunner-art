@@ -35,12 +35,12 @@ function generateBg(phase: Phase, hasPrompt: boolean): string {
 }
 
 export const PromptControls = forwardRef<HTMLDivElement, Props>(function PromptControls({
-  generating, progress, phase, hasPrompt, saving,
+  generating, progress, phase, hasPrompt, saving: _saving,
   promptPopupOpen, promptBtnRef,
-  activeLoras, activeEmbeddings, isMultiPrompt,
-  loraPanelOpen, embeddingsPanelOpen,
-  onClear, onSave, onToggleSavedPrompts, onTogglePromptPopup,
-  onToggleLora, onToggleEmbeddings,
+  activeLoras: _activeLoras, activeEmbeddings: _activeEmbeddings, isMultiPrompt: _isMultiPrompt,
+  loraPanelOpen: _loraPanelOpen, embeddingsPanelOpen: _embeddingsPanelOpen,
+  onClear: _onClear, onSave: _onSave, onToggleSavedPrompts: _onToggleSavedPrompts, onTogglePromptPopup,
+  onToggleLora: _onToggleLora, onToggleEmbeddings: _onToggleEmbeddings,
   onGenerate, onCancel,
 }, ref) {
   return (

@@ -1,0 +1,40 @@
+{
+	admin off
+}
+
+:80 {
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# Reverse-proxy API and WebSocket endpoints to the backend gateway
+	handle /api/v1/* {
+		reverse_proxy {$API_UPSTREAM:127.0.0.1:8188}
+	}
+
+	# Application SPA routes and Vite assets
+	handle /app* {
+		uri strip_prefix /app
+		root * /srv/app
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle /assets/* {
+		root * /srv/app
+		file_server
+	}
+
+	# Static landing page at root (site/)
+	handle {
+		root * /srv/site
+		try_files {path} {path}/ /404.html
+		file_server
+	}
+}

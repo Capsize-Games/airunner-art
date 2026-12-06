@@ -9,6 +9,7 @@ import Spinner from "react-bootstrap/Spinner";
 import Image from "react-bootstrap/Image";
 import { getHardwareProfile } from "@/api/chat";
 import { useArtWebSocket } from "../../features/art/useArtWebSocket";
+import { ensureDataUrl } from "../../utils/imageDataUrl";
 import type { HardwareProfile } from "@/types/api";
 
 export default function ArtView() {
@@ -37,10 +38,13 @@ export default function ArtView() {
       const image = await artWs.generate({
         prompt: prompt.trim(),
         negativePrompt: negativePrompt.trim() || undefined,
+        steps,
+        cfgScale,
+        numImages,
         seed,
         artVersion: selectedVersion || undefined,
       });
-      setImages([image]);
+      setImages([ensureDataUrl(image)]);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Generation failed");
     }
@@ -163,7 +167,7 @@ export default function ArtView() {
           ) : null}
           {error ? <Alert variant="danger">{error}</Alert> : null}
           {images.map((src, i) => (
-            <Image key={i} src={`data:image/png;base64,${src}`} fluid rounded className="mb-2" />
+            <Image key={i} src={ensureDataUrl(src)} fluid rounded className="mb-2" />
           ))}
         </Col>
       </Row>

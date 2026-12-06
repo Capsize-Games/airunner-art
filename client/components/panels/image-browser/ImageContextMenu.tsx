@@ -108,6 +108,9 @@ export default function ImageContextMenu({
 export async function fetchImageBlob(
   apiPath: string,
 ): Promise<Blob> {
+  if (!apiPath || !apiPath.startsWith("/") || apiPath.startsWith("//")) {
+    throw new Error("Invalid image API path");
+  }
   const headers = getRequestHeaders();
   const url = `${BASE_URL}${apiPath}`;
   const res = await fetch(url, { headers });
@@ -115,17 +118,72 @@ export async function fetchImageBlob(
   return res.blob();
 }
 
-/** Convert a `data:` URL to a Blob. */
+const MIME_EXTENSION_MAP: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/bmp": "bmp",
+  "image/avif": "avif",
+  "image/svg+xml": "svg",
+};
+
+/** Derive a safe file extension from a Blob's MIME type. */
+export function extensionForMimeType(mimeType: string | undefined): string {
+  const normalized = (mimeType ?? "").split(";")[0].trim().toLowerCase();
+  return MIME_EXTENSION_MAP[normalized] ?? "png";
+}
+
+/** Build an export filename whose extension matches `blob.type`. */
+export function exportFilenameForBlob(baseName: string, blob: Blob): string {
+  const ext = extensionForMimeType(blob.type);
+  const stripped = baseName.replace(
+    /\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i,
+    "",
+  );
+  return `${stripped || "image"}.${ext}`;
+}
+
+/** Convert a `data:` URL (base64 or URL-encoded text) to a Blob. */
 export function dataUrlToBlob(dataUrl: string): Blob {
-  const [header, b64] = dataUrl.split(",");
-  const mime =
-    header.match(/:(.*?);/)?.[1] ?? "image/png";
-  const binary = atob(b64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
+  if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
+    throw new Error("Invalid data URL");
   }
-  return new Blob([bytes], { type: mime });
+  const commaIdx = dataUrl.indexOf(",");
+  if (commaIdx === -1) {
+    throw new Error("Malformed data URL: missing comma separator");
+  }
+
+  const header = dataUrl.slice(5, commaIdx);
+  const payload = dataUrl.slice(commaIdx + 1);
+  const headerParts = header.split(";").filter(Boolean);
+  const isBase64 = headerParts.some((p) => p.toLowerCase() === "base64");
+  const mime =
+    headerParts.find((p) => p.includes("/") && p.toLowerCase() !== "base64") ??
+    "image/png";
+
+  if (isBase64) {
+    let binary: string;
+    try {
+      binary = atob(payload.trim());
+    } catch {
+      throw new Error("Malformed base64 data URL");
+    }
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  }
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(payload);
+  } catch {
+    decoded = payload;
+  }
+  return new Blob([decoded], { type: mime });
 }
 
 /**
@@ -136,6 +194,8 @@ export async function saveBlobToDisk(
   blob: Blob,
   fileName: string,
 ): Promise<void> {
+  const mime = (blob.type || "image/png").split(";")[0].trim() || "image/png";
+  const ext = extensionForMimeType(mime);
   if ("showSaveFilePicker" in window) {
     try {
       const handle = await (
@@ -144,8 +204,8 @@ export async function saveBlobToDisk(
         suggestedName: fileName,
         types: [
           {
-            description: "PNG Image",
-            accept: { "image/png": [".png"] },
+            description: `${ext.toUpperCase()} Image`,
+            accept: { [mime]: [`.${ext}`] },
           },
         ],
       });

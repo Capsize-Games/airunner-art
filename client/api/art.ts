@@ -17,8 +17,44 @@ export async function removeBackground(
   return result.image_b64;
 }
 
+export type ArtProviderId = "muse" | "z-image" | "local";
+
+export interface ArtProviderInfo {
+  id: ArtProviderId;
+  label: string;
+  available: boolean;
+  requires_auth?: boolean;
+}
+
+export interface ArtQuotaStatus {
+  remaining: number;
+  limit: number;
+  reset_at?: string | null;
+  tier?: string;
+  authenticated: boolean;
+}
+
+export function isCloudDeployment(): boolean {
+  return (import.meta.env.VITE_DEPLOYMENT as string | undefined) === "cloud";
+}
+
+export async function getArtProviders(): Promise<{
+  providers: ArtProviderInfo[];
+}> {
+  return request<{ providers: ArtProviderInfo[] }>(
+    "GET",
+    "/api/v1/art/providers",
+  );
+}
+
+export async function getArtQuotaStatus(): Promise<ArtQuotaStatus> {
+  return request<ArtQuotaStatus>("GET", "/api/v1/art/quota");
+}
+
 export async function startArtGeneration(
-  params: import("@/types/api").ArtGenerateRequest,
+  params: import("@/types/api").ArtGenerateRequest & {
+    provider?: ArtProviderId;
+  },
 ) {
   return request<import("@/types/api").ArtGenerateResponse>(
     "POST", "/api/v1/art/generate", params as unknown as JsonObject,

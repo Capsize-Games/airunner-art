@@ -1,29 +1,68 @@
 # AIRunner Art
 
-`site/` is the launch-candidate static front page for `airunner.art`, using
-the Capsize visual system. The owner confirmed no site currently serves that
-domain.
+AIRunner Art is a browser-based canvas editor and AI image generation web application (`client/`) paired with the static landing page (`site/`) for [airunner.art](https://airunner.art/).
 
-`client/` is the real application: the canvas editor, art generation, and
-model/asset browsing UI, carved out of the AIRunner framework client into
-its own product tree (plan phase 3b, issue #257). It builds the same way
-`projects/uwuchat/client/` does — set `AIRUNNER_PROJECT=airunner-art` and
-the client build roots at this tree's own `App.tsx`
-(`client/vite-plugin-project-root.ts`). See the root `CLAUDE.md`'s
-"Framework / Project Separation" section for how framework vs. project
-code is split.
+## Repository Structure
 
-This is a public-facing product asset, not a change to the framework or an
-UwUchat override. No authentication or generation service is exposed by the
-static front page. Public access is explicitly marked in development. Keep
-the front page separate from the running application until the dedicated
-deployment and routing are agreed.
+```text
+.
+├── client/                 # React + TypeScript + Vite application
+│   ├── api/                # REST API wrappers (art generation, image browser)
+│   ├── components/         # Layout, art view, and canvas/browser panels
+│   ├── features/           # Canvas state, WebSocket sync, CivitAI browser
+│   ├── public/             # Static public assets (favicon.svg)
+│   ├── types/              # Ambient TypeScript module declarations
+│   ├── utils/              # Shared image/data-URL utilities
+│   └── vite-plugins/       # Standalone Vite plugins (extensions, meta, resolve)
+├── site/                   # Static landing page for airunner.art
+├── deploy/                 # Caddy reverse-proxy / static-serving config
+├── Dockerfile              # Multi-stage build for site + client SPA
+└── .github/workflows/      # CI checks (lint, unit tests, build, static site)
+```
 
-Refresh `site/assets/capsize/` from
-`../capsize-online/scripts/sync-brand.sh` (relative to the repository root's
-parent). No assets depend on another live Capsize origin.
+## Development (`client/`)
 
-Local design preview: http://127.0.0.1:4174/review/art/
-The owner approved launch on 2026-09-14. This static front page is served at
-https://airunner.art/ by the isolated Capsize public-site service on Hetzner.
-Public access to the image generator remains in development.
+Prerequisites: Node.js 22+ and npm.
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Available scripts in `client/`:
+
+- `npm run dev` — start the Vite dev server (default port `5176`, proxies `/api/v1` to `VITE_API_PROXY_TARGET` or `http://127.0.0.1:8188`)
+- `npm run build` — run TypeScript project build (`tsc -b`) and Vite production bundle
+- `npm run lint` — run ESLint across TypeScript/TSX sources
+- `npm test` — run Vitest unit tests
+
+### Configuration Environment Variables
+
+- `VITE_DEPLOYMENT` — `"edge"` (default) or `"cloud"`
+- `VITE_API_BASE_URL` — backend API origin for production builds
+- `VITE_API_PROXY_TARGET` — backend target for the Vite dev server `/api/v1` proxy (default `http://127.0.0.1:8188`)
+- `AIRUNNER_MONOREPO_ROOT` — optional path to a local monorepo checkout when resolving `@airunner/client`, `@airunner/art-panel`, and `extensions/` from source instead of npm packages
+
+## Static Landing Page (`site/`)
+
+Preview `site/` locally with any static file server:
+
+```bash
+python3 -m http.server 8080 -d site
+```
+
+Note: `site/index.html` loads analytics from `https://stats.capsize.online/capsize-count.js`.
+
+## Container Deployment
+
+Build and run the multi-stage container (serves `site/` at `/` and the built `client/` SPA under `/app`, proxying `/api/v1/*` to `API_UPSTREAM`):
+
+```bash
+docker build -t airunner-art .
+docker run -p 8080:80 -e API_UPSTREAM=host.docker.internal:8188 airunner-art
+```
+
+## License
+
+MIT

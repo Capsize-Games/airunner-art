@@ -14,8 +14,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@airunner/art-panel": "file:../../../packages/art-panel",
-    "@airunner/client": "file:../../../client",
+    "@airunner/art-panel": "file:../packages/art-panel",
+    "@airunner/client": "file:../packages/client",
     "@sentry/react": "^9.47.1",
     "bootstrap": "^5.3.8",
     "d3-force": "^3.0.0",

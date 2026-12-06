@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDownloadProgress } from "@/features/edge/downloads/DownloadProgress";
 import { useDownloads, type DownloadJob } from "@/features/edge/downloads/useDownloadState";
 import { type CivitaiFile } from "./CivitaiModelDetailTypes";
@@ -71,8 +71,16 @@ function DownloadStatusButton({
   checkDone: () => void;
 }) {
   const state = useDownloadProgress(jobId);
+  const checkDoneRef = useRef(checkDone);
+  checkDoneRef.current = checkDone;
+
+  useEffect(() => {
+    if (state.status === "completed") {
+      checkDoneRef.current();
+    }
+  }, [state.status]);
+
   if (state.status === "completed") {
-    setTimeout(() => checkDone(), 0);
     return <DownloadedBadge />;
   }
   return (

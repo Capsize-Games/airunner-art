@@ -31,8 +31,6 @@ export default function CanvasAssetsSidebar({
   visible?: boolean;
   activeTab?: AssetTab;
 }) {
-  if (!visible) return null;
-
   const [tab, setTab] = useState<AssetTab>(() => {
     try { return (localStorage.getItem(LS_TAB) as AssetTab) ?? "layers"; }
     catch { return "layers"; }
@@ -86,6 +84,8 @@ export default function CanvasAssetsSidebar({
     if (toTab) handleTabChange(toTab);
     setCollapsed(false);
   };
+
+  if (!visible) return null;
 
   if (collapsed) {
     return (

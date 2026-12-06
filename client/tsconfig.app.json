@@ -8,6 +8,8 @@
     "skipLibCheck": true,
 
     "moduleResolution": "bundler",
+    "preserveSymlinks": true,
+    "strict": false,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
@@ -21,9 +23,11 @@
     "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["node_modules/@airunner/client/src/*"],
-      "@airunner/client/*": ["node_modules/@airunner/client/src/*"]
+      "@/*": ["./node_modules/@airunner/client/src/*"],
+      "@airunner/client/*": ["./node_modules/@airunner/client/src/*"],
+      "@airunner/art-panel/*": ["./node_modules/@airunner/art-panel/*"]
     }
   },
-  "include": ["."]
+  "include": ["."],
+  "exclude": ["node_modules", "dist", "vite.config.ts", "vitest.config.ts", "vite-plugins"]
 }

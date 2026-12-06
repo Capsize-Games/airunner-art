@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { SquareDashed, Brush, Eraser, Trash2 } from "lucide-react";
-import LucideIcon from "@/components/shared/LucideIcon";
 import SliderWithSpinbox from "@/components/panels/SliderWithSpinbox";
 import { useCanvasContext } from "../../../features/canvas";
 import {

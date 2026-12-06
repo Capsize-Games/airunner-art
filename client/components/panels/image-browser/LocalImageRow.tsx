@@ -3,6 +3,7 @@ import type { LocalImageEntry } from "./LocalImageHelpers";
 import { formatFileSize, truncate } from "./LocalImageHelpers";
 import ImageContextMenu, {
   dataUrlToBlob,
+  exportFilenameForBlob,
   saveBlobToDisk,
   type ContextMenuAction,
 } from "./ImageContextMenu";
@@ -31,7 +32,7 @@ export default function LocalImageRow({
   const handleExport = async () => {
     try {
       const blob = dataUrlToBlob(entry.dataUrl);
-      await saveBlobToDisk(blob, `${entry.id}.png`);
+      await saveBlobToDisk(blob, exportFilenameForBlob(entry.id, blob));
     } catch {
       // export failed silently
     }
