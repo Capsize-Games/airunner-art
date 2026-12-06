@@ -164,7 +164,6 @@ import type {
 } from "./canvasTypes";
 import { saveLayerImages, loadLayerImages } from "./canvasImageDB";
 
-const _CANVAS_DOC_ID = "default";
 const LEGACY_STORAGE_KEY = "airunner_canvas_state";
 
 /** Parse and validate a raw CanvasState JSON string. Returns null if invalid. */

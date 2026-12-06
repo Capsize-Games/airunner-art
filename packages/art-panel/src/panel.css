@@ -1,0 +1,78 @@
+/*
+ * Theme with --aap-bg, --aap-fg, --aap-muted, --aap-border,
+ * --aap-accent and --aap-radius on the panel or any ancestor. Unset,
+ * the panel follows prefers-color-scheme.
+ */
+.aap-panel {
+  --_bg: var(--aap-bg, #ffffff);
+  --_fg: var(--aap-fg, #1c1e21);
+  --_muted: var(--aap-muted, #5f6672);
+  --_border: var(--aap-border, #c9cdd4);
+  --_accent: var(--aap-accent, #3b6fd4);
+  --_radius: var(--aap-radius, 6px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--_fg);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  .aap-panel {
+    --_bg: var(--aap-bg, #1f2227);
+    --_fg: var(--aap-fg, #e6e8eb);
+    --_muted: var(--aap-muted, #9aa1ac);
+    --_border: var(--aap-border, #3a3f47);
+    --_accent: var(--aap-accent, #6c98ee);
+  }
+}
+
+.aap-field {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.aap-label { color: var(--_muted); }
+
+.aap-control {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  color: inherit;
+  background: var(--_bg);
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  font: inherit;
+}
+
+.aap-control:focus-visible,
+.aap-range:focus-visible {
+  outline: 2px solid var(--_accent);
+  outline-offset: 1px;
+}
+
+.aap-control:disabled { opacity: 0.6; }
+
+textarea.aap-control { resize: vertical; }
+
+.aap-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aap-range { flex: 1; min-width: 0; accent-color: var(--_accent); }
+
+.aap-number { width: 6em; flex: none; }
+
+.aap-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--_muted);
+  white-space: nowrap;
+}
+
+.aap-notice { margin: 0; color: var(--_muted); }

@@ -256,7 +256,7 @@ export function moveTool({
       const pos = stage.getPointerPosition();
       if (!pos) return;
 
-      let ids: string[] = [];
+      let ids: string[];
 
       if (moveMode === "pick") {
         // Transparency-aware pick: iterate layers top-to-bottom and sample

@@ -17,6 +17,10 @@ function resolvePackageDir(
   if (explicit) {
     return path.resolve(explicit);
   }
+  const vendored = path.resolve(__dirname, "..", "packages", path.basename(monorepoSubdir));
+  if (fs.existsSync(vendored)) {
+    return vendored;
+  }
   const installed = path.resolve(__dirname, "node_modules", pkgName);
   if (fs.existsSync(installed)) {
     return installed;
@@ -57,13 +61,16 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(clientPkgDir, "src"),
-      "@airunner/client": clientPkgDir,
+      "@airunner/client": path.resolve(clientPkgDir, "src"),
       "@airunner/art-panel": artPanelPkgDir,
     },
   },
-  esbuild: {
-    jsx: "automatic",
-    jsxImportSource: "react",
+  css: {
+    preprocessorOptions: {
+      scss: {
+        loadPaths: [path.resolve(__dirname, "node_modules")],
+      },
+    },
   },
   plugins: [
     crossPackageResolvePlugin(__dirname),

@@ -37,7 +37,7 @@ function standaloneTestFallbackPlugin(): Plugin {
 }
 
 export default mergeConfig(
-  viteConfig,
+  viteConfig as Record<string, unknown>,
   defineConfig({
     plugins: [standaloneTestFallbackPlugin()],
     test: {

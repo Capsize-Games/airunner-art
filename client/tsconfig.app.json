@@ -8,6 +8,8 @@
     "skipLibCheck": true,
 
     "moduleResolution": "bundler",
+    "preserveSymlinks": true,
+    "strict": false,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",

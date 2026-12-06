@@ -16,8 +16,6 @@ interface CivitaiModelDetailModalProps {
   onVersionChange?: (versionId: number) => void;
 }
 
-const MODAL_W = 740;
-const MODAL_H = 520;
 const _VIDEO_EXTS = [".mp4", ".webm", ".mov", ".avi"];
 
 function _isVideoUrl(url: string): boolean {
@@ -47,7 +45,12 @@ function stripHtml(html: string): string {
 export function sanitizeDownloadFilename(
   rawName: string | undefined | null,
 ): string {
-  const cleanedRaw = (rawName ?? "").replace(/[\0-\x1f\x7f]/g, "");
+  const cleanedRaw = [...(rawName ?? "")]
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code >= 0x20 && code !== 0x7f;
+    })
+    .join("");
   const segments = cleanedRaw
     .split(/[/\\]+/)
     .map((s) => s.trim())

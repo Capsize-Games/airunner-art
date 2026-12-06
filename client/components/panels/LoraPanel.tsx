@@ -29,7 +29,7 @@ export default function LoraPanel({
 }) {
   const { loras, loading, sync, patchLora } = useLoras();
   const [inputTexts, setInputTexts] = useState<Record<number, string>>({});
-  const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
+  const [, setCopiedIndex] = useState<string | null>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Filter by selected art version.

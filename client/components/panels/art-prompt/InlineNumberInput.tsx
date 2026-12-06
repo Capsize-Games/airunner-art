@@ -4,7 +4,7 @@ export default function InlineNumberInput({
   value,
   min,
   max,
-  step,
+  step: _step,
   float,
   onChange,
   onClose,

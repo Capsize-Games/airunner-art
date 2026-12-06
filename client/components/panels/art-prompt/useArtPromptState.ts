@@ -134,6 +134,8 @@ export function useArtPromptState(opts?: {
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   let canvasCtx: ReturnType<typeof useCanvasContext> | null = null;
+  // Standalone /art view may mount outside CanvasProvider.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
   try { canvasCtx = useCanvasContext(); } catch {}
 
   // ── Effective generation size ───────────────────────────────────────────

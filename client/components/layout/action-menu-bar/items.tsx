@@ -1,5 +1,4 @@
 // ── Action Menu Item Components ─────────────────────────────────────────
-import type { MouseEvent } from "react";
 import LucideIcon from "@/components/shared/LucideIcon";
 import styles from "./ActionMenuBar.module.css";
 import type { ActionMenuEvent } from "@/components/layout/action-menu-bar/events";

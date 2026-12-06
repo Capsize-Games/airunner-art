@@ -104,8 +104,8 @@ export function clipPointsToRect(
         break; // both outside same side — reject
       }
       const codeOut = c0 !== CS_INSIDE ? c0 : c1;
-      let x = 0;
-      let y = 0;
+      let x: number;
+      let y: number;
       if (codeOut & CS_TOP) {
         x = x0 + ((x1 - x0) * (ymin - y0)) / (y1 - y0);
         y = ymin;

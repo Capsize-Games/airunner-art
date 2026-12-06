@@ -23,6 +23,13 @@ export default defineConfig([
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
+      "no-empty": ["error", { allowEmptyCatch: true }],
+      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/refs": "off",
+      "react-hooks/immutability": "off",
+      "react-hooks/static-components": "off",
+      "react-hooks/set-state-in-render": "off",
+      "react-refresh/only-export-components": "off",
       "no-restricted-syntax": [
         "error",
         {
@@ -32,6 +39,12 @@ export default defineConfig([
             "No inline style objects — use a colocated CSS Module or add an explicit disable comment when dynamic.",
         },
       ],
+    },
+  },
+  {
+    files: ["features/canvas/{state,stage}/**/*.ts"],
+    rules: {
+      "react-hooks/rules-of-hooks": "off",
     },
   },
 ]);

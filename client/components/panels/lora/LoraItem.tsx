@@ -1,4 +1,3 @@
-import { useState, useRef } from "react";
 import Form from "react-bootstrap/Form";
 import SliderWithSpinbox from "@/components/panels/SliderWithSpinbox";
 import type { LoraInfo } from "../../../api/loras";

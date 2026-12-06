@@ -8,6 +8,7 @@ ARG VITE_API_BASE_URL=
 ENV VITE_DEPLOYMENT=${VITE_DEPLOYMENT}
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 
+COPY packages/ /app/packages/
 COPY client/package.json client/package-lock.json* ./
 RUN npm ci --ignore-scripts
 
